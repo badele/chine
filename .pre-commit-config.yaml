@@ -1,0 +1,76 @@
+# Every hook has an alias = its CI group (lint, security, format, test; local = not run by the CI),
+# checked by `just ci`. Run a group: `just ci <group>`.
+exclude: ^uv\.lock$
+repos:
+  - repo: 'https://github.com/pre-commit/pre-commit-hooks'
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        alias: lint
+      - id: check-executables-have-shebangs
+        alias: lint
+      - id: check-json
+        alias: lint
+      - id: check-merge-conflict
+        alias: lint
+      - id: check-toml
+        alias: lint
+      - id: check-yaml
+        alias: lint
+      - id: detect-aws-credentials
+        alias: security
+        args: [--allow-missing-credentials]
+      - id: detect-private-key
+        alias: security
+      - id: end-of-file-fixer
+        alias: lint
+      - id: no-commit-to-branch
+        alias: local
+        args: ['--branch', 'main']
+      - id: trailing-whitespace
+        alias: lint
+  - repo: local
+    hooks:
+      - id: ruff-check
+        alias: lint
+        name: ruff check
+        description: Lint Python code (rules in pyproject.toml).
+        language: system
+        entry: ruff check --fix
+        types: [python]
+      - id: ruff-format
+        alias: format
+        name: ruff format
+        description: Format Python code.
+        language: system
+        entry: ruff format
+        types: [python]
+      - id: prettier
+        alias: format
+        name: prettier
+        description: Format Markdown (options in .prettierrc.yaml).
+        language: system
+        entry: prettier --write
+        types: [markdown]
+      - id: nixfmt
+        alias: format
+        name: nixfmt
+        description: Format nix code with nixfmt (RFC 166 style).
+        language: system
+        entry: nixfmt
+        files: \.nix$
+      - id: env-example
+        alias: security
+        name: .env.example without values
+        description: Secrets belong in .env (ignored), .env.example only names the variables.
+        language: pygrep
+        entry: '^[A-Z_]*(TOKEN|SECRET|PASSWORD|PASSJWT|PASSPHRASE)[A-Z_]*=.+'
+        files: ^\.env\.example$
+      - id: pytest
+        alias: test
+        name: pytest
+        description: Offline tests, dependencies from uv.lock.
+        language: system
+        entry: uv run --frozen --extra dev pytest -q
+        pass_filenames: false
+        files: (\.py|^pyproject\.toml|^uv\.lock)$
