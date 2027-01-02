@@ -1,0 +1,41 @@
+# chine, and a DVinyl to try its exports on, all local:
+#
+#   just compose-env                  # .env with random secrets (once)
+#   docker compose up -d              # DVinyl http://localhost:3099
+#   docker compose run --rm chine fetch discogs barcode 3259130002563
+#   docker compose run --rm chine export dvinyl -o collection.tsv     # -> ./exports/
+#
+# Works with podman compose too. Images pinned, at least two weeks old.
+
+services:
+  chine:
+    build: .
+    image: localhost/chine:dev
+    profiles: [cli] # a command, not a service: docker compose run --rm chine ...
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - chine-data:/data # the cache
+      - ./exports:/exports # exported files, and input files (--file isbns.txt)
+
+  dvinyl:
+    image: ghcr.io/kyonew/dvinyl:4.0.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3099:3099"
+    environment:
+      VINYL_PORT: "3099"
+      PROD: "false" # plain http here: no secure cookies
+      PASSJWT: ${DVINYL_PASSJWT:?run just compose-env}
+      SESSION_SECRET: ${DVINYL_SESSION_SECRET:?run just compose-env}
+      SETUP_TOKEN: ${DVINYL_SETUP_TOKEN:?run just compose-env}
+      DISCOGS_TOKEN: ${DISCOGS_TOKEN:-}
+    volumes:
+      - dvinyl-data:/app/data
+      - dvinyl-uploads:/app/public/uploads
+
+volumes:
+  chine-data:
+  dvinyl-data:
+  dvinyl-uploads:
